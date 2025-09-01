@@ -1,0 +1,51 @@
+<!-- signup.html -->
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><title>Sign up • Cruise</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="nav"></div>
+<div class="container">
+  <div class="card">
+    <h2>Create account</h2>
+    <p class="small">Default role: voyager</p>
+    <form id="form" class="grid grid-2">
+      <div><label>Full name</label><input id="name" required></div>
+      <div><label>Cabin / ID</label><input id="cabin" required></div>
+      <div><label>Email</label><input id="email" type="email" required></div>
+      <div><label>Password</label><input id="pass" type="password" minlength="6" required></div>
+      <div><button class="btn" type="submit">Create account</button></div>
+    </form>
+    <p>Have an account? <a href="login.html">Log in</a></p>
+  </div>
+</div>
+
+<script type="module">
+import { auth, db } from './firebase-config.js';
+import { mountNav, logAction, nowField } from './common.js';
+import { createUserWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+mountNav('#nav','Cruise Ship App');
+
+document.getElementById('form').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const name = form.name.value.trim();
+  const cabin = form.cabin.value.trim();
+  const email = form.email.value.trim();
+  const pass = form.pass.value;
+
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    await updateProfile(cred.user, { displayName: name });
+    await setDoc(doc(db,'users',cred.user.uid), {
+      name, cabin, email, role: 'voyager', ...nowField()
+    });
+    await logAction(cred.user,'signup',{role:'voyager'});
+    alert('Account created! Redirecting to Voyager dashboard.');
+    window.location.href = 'dashboard.html';
+  } catch (err) {
+    alert(err.message);
+  }
+});
+</script>
+</body></html>

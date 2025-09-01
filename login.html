@@ -1,0 +1,35 @@
+<!-- login.html -->
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><title>Login • Cruise</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="nav"></div>
+<div class="container">
+  <div class="card">
+    <h2>Log in</h2>
+    <form id="form" class="grid grid-2">
+      <div><label>Email</label><input id="email" type="email" required></div>
+      <div><label>Password</label><input id="pass" type="password" required></div>
+      <div><button class="btn" type="submit">Login</button></div>
+    </form>
+    <p>New here? <a href="signup.html">Create account</a></p>
+  </div>
+</div>
+
+<script type="module">
+import { mountNav, logAction } from './common.js';
+import { auth } from './firebase-config.js';
+import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+
+mountNav('#nav','Cruise Ship App');
+
+form.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  try{
+    const cred = await signInWithEmailAndPassword(auth, email.value, pass.value);
+    await logAction(cred.user,'login');
+    location.href = 'dashboard.html';
+  }catch(err){ alert(err.message); }
+});
+</script>
+</body></html>

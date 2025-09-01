@@ -1,0 +1,45 @@
+<!-- manager.html -->
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><title>Manager • Cruise</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="nav"></div>
+<div class="container">
+  <h2>Manager – All Bookings</h2>
+  <div class="card">
+    <label>Filter by type</label>
+    <select id="type"><option value="">All</option>
+      <option value="movie">Movie</option><option value="salon">Salon</option>
+      <option value="fitness">Fitness</option><option value="party">Party Hall</option>
+    </select>
+    <button class="btn secondary" id="refresh">Refresh</button>
+    <table class="table" id="tbl"></table>
+  </div>
+</div>
+
+<script type="module">
+import { mountNav, requireRole } from './common.js';
+import { db } from './firebase-config.js';
+import { collection, query, orderBy, getDocs, where } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+await requireRole(['manager','admin']);
+mountNav('#nav','Manager');
+
+async function load(){
+  const tbl = document.getElementById('tbl');
+  tbl.innerHTML = `<tr><th>When</th><th>Voyager</th><th>Type</th><th>Date</th><th>Time</th><th>Status</th></tr>`;
+  const base = collection(db,'bookings');
+  const q = type.value? query(base, where('type','==',type.value), orderBy('createdAt','desc'))
+                      : query(base, orderBy('createdAt','desc'));
+  const snap = await getDocs(q);
+  snap.forEach(d=>{
+    const v=d.data();
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td><small class="mono">${v.createdAt?.toDate?.()?.toLocaleString?.()||''}</small></td>
+      <td>${v.email||v.uid}</td><td>${v.type}</td><td>${v.date||''}</td><td>${v.time||''}</td><td>${v.status}</td>`;
+    tbl.appendChild(tr);
+  });
+}
+refresh.onclick = load; load();
+</script>
+</body></html>

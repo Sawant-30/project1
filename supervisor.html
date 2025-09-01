@@ -1,0 +1,44 @@
+<!-- supervisor.html -->
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><title>Supervisor • Cruise</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="nav"></div>
+<div class="container">
+  <h2>Supervisor – Stationery Orders</h2>
+  <div class="card">
+    <table class="table" id="tbl"></table>
+  </div>
+</div>
+
+<script type="module">
+import { mountNav, requireRole, logAction } from './common.js';
+import { db } from './firebase-config.js';
+import { collection, query, orderBy, getDocs, updateDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+const { user } = await requireRole(['supervisor','admin']);
+mountNav('#nav','Supervisor');
+
+async function load(){
+  const tbl = document.getElementById('tbl');
+  tbl.innerHTML = `<tr><th>When</th><th>Voyager</th><th>Item</th><th>Qty</th><th>Notes</th><th>Status</th><th>Action</th></tr>`;
+  const snap = await getDocs(query(collection(db,'orders_stationery'), orderBy('createdAt','desc')));
+  snap.forEach(d=>{
+    const v=d.data(); const id=d.id;
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td><small class="mono">${v.createdAt?.toDate?.()?.toLocaleString?.()||''}</small></td>
+      <td>${v.email||v.uid}</td><td>${v.item}</td><td>${v.qty}</td><td>${v.notes||''}</td><td>${v.status}</td>
+      <td><button class="btn" data-id="${id}">Mark Issued</button></td>`;
+    tbl.appendChild(tr);
+  });
+  tbl.querySelectorAll('button[data-id]').forEach(b=>{
+    b.onclick = async ()=>{
+      await updateDoc(doc(db,'orders_stationery', b.dataset.id), { status:'issued', updatedAt:new Date() });
+      await logAction(user,'stationery.issued',{id:b.dataset.id});
+      load();
+    }
+  })
+}
+load();
+</script>
+</body></html>

@@ -1,0 +1,134 @@
+<!-- dashboard.html (Voyager) -->
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><title>Voyager • Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="nav"></div>
+<div class="container">
+  <h2>Voyager Dashboard</h2>
+
+  <div class="grid grid-3">
+    <div class="card">
+      <h3>Catering Order</h3>
+      <form id="cateringForm" class="grid">
+        <div><label>Item</label>
+          <select id="catItem">
+            <option>Sandwich</option><option>Veg Meal</option><option>Non-veg Meal</option>
+            <option>Tea</option><option>Coffee</option><option>Soft Drink</option>
+          </select></div>
+        <div><label>Quantity</label><input id="catQty" type="number" min="1" value="1"></div>
+        <div><label>Notes</label><textarea id="catNotes" rows="2"></textarea></div>
+        <button class="btn">Place Catering Order</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Stationery Order</h3>
+      <form id="statForm" class="grid">
+        <div><label>Item</label>
+          <select id="stItem">
+            <option>Notebook</option><option>Pen</option><option>Pencil</option><option>Sticky Notes</option>
+          </select></div>
+        <div><label>Quantity</label><input id="stQty" type="number" min="1" value="1"></div>
+        <div><label>Notes</label><textarea id="stNotes" rows="2"></textarea></div>
+        <button class="btn">Place Stationery Order</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Book a Service</h3>
+      <form id="bookForm" class="grid">
+        <div><label>Service</label>
+          <select id="svc">
+            <option value="movie">Resort Movie</option>
+            <option value="salon">Beauty Salon</option>
+            <option value="fitness">Fitness Center</option>
+            <option value="party">Party Hall</option>
+          </select></div>
+        <div><label>Date</label><input id="date" type="date" required></div>
+        <div><label>Time</label><input id="time" type="time" required></div>
+        <div><label>Extra notes</label><textarea id="bNotes" rows="2"></textarea></div>
+        <button class="btn">Book</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Your recent activity</h3>
+    <table class="table" id="activity"></table>
+  </div>
+</div>
+
+<script type="module">
+import { mountNav, watchUserRole, logAction, nowField } from './common.js';
+import { auth, db } from './firebase-config.js';
+import { addDoc, collection, serverTimestamp, query, where, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+mountNav('#nav','Voyager');
+
+let me=null, profile=null;
+watchUserRole(async (user, prof)=>{
+  me=user; profile=prof;
+  if(!user){ location.href='login.html'; return; }
+  loadMyActivity();
+});
+
+cateringForm.addEventListener('submit', async(e)=>{
+  e.preventDefault();
+  const docRef = await addDoc(collection(db,'orders_catering'),{
+    uid: me.uid, email: me.email, cabin: profile?.cabin || null,
+    item: catItem.value, qty: +catQty.value, notes: catNotes.value,
+    status:'pending', ...nowField()
+  });
+  await logAction(me,'catering.create',{id:docRef.id});
+  alert('Catering order submitted!');
+  cateringForm.reset();
+  loadMyActivity();
+});
+
+statForm.addEventListener('submit', async(e)=>{
+  e.preventDefault();
+  const docRef = await addDoc(collection(db,'orders_stationery'),{
+    uid: me.uid, email: me.email, cabin: profile?.cabin || null,
+    item: stItem.value, qty: +stQty.value, notes: stNotes.value,
+    status:'pending', ...nowField()
+  });
+  await logAction(me,'stationery.create',{id:docRef.id});
+  alert('Stationery order submitted!');
+  statForm.reset();
+  loadMyActivity();
+});
+
+bookForm.addEventListener('submit', async(e)=>{
+  e.preventDefault();
+  const docRef = await addDoc(collection(db,'bookings'),{
+    uid: me.uid, email: me.email, cabin: profile?.cabin || null,
+    type: svc.value, date: date.value, time: time.value, notes: bNotes.value,
+    status:'booked', ...nowField()
+  });
+  await logAction(me,'booking.create',{id:docRef.id,type:svc.value});
+  alert('Booked!');
+  bookForm.reset();
+  loadMyActivity();
+});
+
+async function loadMyActivity(){
+  if(!me) return;
+  const table = document.getElementById('activity');
+  table.innerHTML = `<tr><th>Type</th><th>Item/Service</th><th>Status</th><th>Created</th></tr>`;
+  const q1 = query(collection(db,'orders_catering'), where('uid','==',me.uid), orderBy('createdAt','desc'));
+  const q2 = query(collection(db,'orders_stationery'), where('uid','==',me.uid), orderBy('createdAt','desc'));
+  const q3 = query(collection(db,'bookings'), where('uid','==',me.uid), orderBy('createdAt','desc'));
+  const [s1,s2,s3] = await Promise.all([getDocs(q1),getDocs(q2),getDocs(q3)]);
+  const rows=[];
+  s1.forEach(d=>rows.push(['Catering', d.data().item+' ×'+d.data().qty, d.data().status, d.data().createdAt?.toDate?.()?.toLocaleString?.() || '' ]));
+  s2.forEach(d=>rows.push(['Stationery', d.data().item+' ×'+d.data().qty, d.data().status, d.data().createdAt?.toDate?.()?.toLocaleString?.() || '' ]));
+  s3.forEach(d=>rows.push(['Booking', d.data().type, d.data().status, d.data().createdAt?.toDate?.()?.toLocaleString?.() || '' ]));
+  rows.sort((a,b)=> a[3]<b[3]?1:-1);
+  rows.forEach(r=>{
+    const tr=document.createElement('tr'); tr.innerHTML = `<td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><small class="mono">${r[3]}</small></td>`;
+    table.appendChild(tr);
+  });
+}
+</script>
+</body></html>
